@@ -2,6 +2,9 @@
 
 一个支持实时消息、好友和朋友圈的聊天应用：Flutter 客户端 + FastAPI 后端 + WebSocket 长连接。
 
+- **网页版**：https://chat.twocreate.cn （演示账号 `alice / alice123`）
+- **Android APK**：https://seen.twocreate.cn/downloads/chatapp.apk
+
 ## 功能
 
 - **账号**：注册、登录、JWT 鉴权，密码 bcrypt 加密存储
