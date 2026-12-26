@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user.dart';
@@ -116,10 +117,10 @@ class _FriendListTab extends StatelessWidget {
           return ListTile(
             leading: CircleAvatar(
               child: Text(
-                (friend.nickname ?? friend.username)[0].toUpperCase(),
+                displayName(friend.nickname, friend.username)[0].toUpperCase(),
               ),
             ),
-            title: Text(friend.nickname ?? friend.username),
+            title: Text(displayName(friend.nickname, friend.username)),
             subtitle: friend.bio != null ? Text(friend.bio!, maxLines: 1, overflow: TextOverflow.ellipsis) : null,
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
@@ -128,7 +129,7 @@ class _FriendListTab extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => ChatScreen(
                     userId: friend.id,
-                    userName: friend.nickname ?? friend.username,
+                    userName: displayName(friend.nickname, friend.username),
                   ),
                 ),
               );
@@ -171,9 +172,9 @@ class _FriendRequestsTab extends StatelessWidget {
 
           return ListTile(
             leading: CircleAvatar(
-              child: Text((user.nickname ?? user.username)[0].toUpperCase()),
+              child: Text(displayName(user.nickname, user.username)[0].toUpperCase()),
             ),
-            title: Text(user.nickname ?? user.username),
+            title: Text(displayName(user.nickname, user.username)),
             subtitle: Text('请求加你为好友'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,

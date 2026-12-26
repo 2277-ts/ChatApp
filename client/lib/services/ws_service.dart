@@ -7,45 +7,81 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../config.dart';
 import '../models/message.dart';
 
-typedef MessageCallback = void Function(MessageModel message);
-
 class WsService {
   WebSocketChannel? _channel;
   bool _connected = false;
   Timer? _heartbeatTimer;
+  Timer? _reconnectTimer;
+  final _controller = StreamController<MessageModel>.broadcast();
 
-  /// 连接 WebSocket
+  /// 实时消息广播流（断线重连后依然有效）
+  Stream<MessageModel> get messages => _controller.stream;
+
+  bool get isConnected => _connected;
+
+  /// 连接 WebSocket（失败后 3 秒自动重连）
   Future<void> connect() async {
     if (_connected) return;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
 
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');
     if (token == null) return;
 
     try {
-      _channel = WebSocketChannel.connect(
+      final channel = WebSocketChannel.connect(
         Uri.parse('${AppConfig.wsUrl}/ws?token=$token'),
       );
+      _channel = channel;
       _connected = true;
       _startHeartbeat();
+      channel.stream.listen(
+        (data) {
+          try {
+            final json = jsonDecode(data as String);
+            if (json is! Map) return;
+            if (json['type'] == 'pong') return;
+            _controller.add(MessageModel.fromJson(Map<String, dynamic>.from(json)));
+          } catch (e) {
+            print('WS 消息解析失败: $e');
+          }
+        },
+        onDone: _handleDisconnected,
+        onError: (_) => _handleDisconnected(),
+        cancelOnError: true,
+      );
     } catch (e) {
       print('WS 连接失败: $e');
+      _handleDisconnected();
     }
+  }
+
+  void _handleDisconnected() {
+    _connected = false;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+    _channel = null;
+    _scheduleReconnect();
+  }
+
+  void _scheduleReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(const Duration(seconds: 3), () {
+      _reconnectTimer = null;
+      connect();
+    });
   }
 
   /// 断开连接
   void disconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     _channel?.sink.close();
+    _channel = null;
     _connected = false;
-  }
-
-  /// 监听消息
-  Stream<MessageModel> get messageStream {
-    return _channel!.stream.map((data) {
-      final json = jsonDecode(data as String);
-      return MessageModel.fromJson(json);
-    });
   }
 
   /// 发送消息（通过 WebSocket）
@@ -58,14 +94,12 @@ class WsService {
     }));
   }
 
-  /// 心跳保活
   void _startHeartbeat() {
+    _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (_connected && _channel != null) {
         _channel!.sink.add(jsonEncode({'type': 'ping'}));
       }
     });
   }
-
-  bool get isConnected => _connected;
 }

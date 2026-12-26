@@ -26,7 +26,7 @@ class ChatApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FriendProvider()),
       ],
       child: MaterialApp(
-        title: 'ChatApp',
+        title: 'chat',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorSchemeSeed: Colors.blue,

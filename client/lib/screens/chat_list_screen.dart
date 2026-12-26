@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/chat_provider.dart';
@@ -25,7 +26,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final chat = context.watch<ChatProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ChatApp'), centerTitle: true),
+      appBar: AppBar(title: const Text('chat'), centerTitle: true),
       body: chat.conversations.isEmpty
           ? const Center(child: Text('暂无消息'))
           : RefreshIndicator(
@@ -39,11 +40,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   final lastMsg = conv['last_message'];
                   return ListTile(
                     leading: CircleAvatar(
-                      child: Text((user['nickname'] ?? user['username'])[0]
+                      child: Text(displayName(user['nickname'], user['username'])[0]
                           .toUpperCase()),
                     ),
                     title: Text(
-                      user['nickname'] ?? user['username'],
+                      displayName(user['nickname'], user['username']),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
@@ -64,7 +65,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         MaterialPageRoute(
                           builder: (_) => ChatScreen(
                             userId: user['id'],
-                            userName: user['nickname'] ?? user['username'],
+                            userName: displayName(user['nickname'], user['username']),
                           ),
                         ),
                       );

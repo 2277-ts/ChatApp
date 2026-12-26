@@ -1,4 +1,4 @@
-# ChatApp
+# chat
 
 一个支持实时消息、好友和朋友圈的聊天应用：Flutter 客户端 + FastAPI 后端 + WebSocket 长连接。
 

@@ -60,7 +60,7 @@ class _MomentsScreenState extends State<MomentsScreen> {
                                 children: [
                                   CircleAvatar(
                                     child: Text(
-                                      (user['nickname'] ?? user['username'])[0]
+                                      displayName(user['nickname'], user['username'])[0]
                                           .toUpperCase(),
                                     ),
                                   ),

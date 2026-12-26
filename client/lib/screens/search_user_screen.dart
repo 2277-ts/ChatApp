@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user.dart';
@@ -131,9 +132,9 @@ class _UserTileState extends State<_UserTile> {
   Widget build(BuildContext context) {
     return ListTile(
       leading: CircleAvatar(
-        child: Text((widget.user.nickname ?? widget.user.username)[0].toUpperCase()),
+        child: Text(displayName(widget.user.nickname, widget.user.username)[0].toUpperCase()),
       ),
-      title: Text(widget.user.nickname ?? widget.user.username),
+      title: Text(displayName(widget.user.nickname, widget.user.username)),
       subtitle: Text('@${widget.user.username}'),
       trailing: _buildAction(),
     );
@@ -149,7 +150,7 @@ class _UserTileState extends State<_UserTile> {
               MaterialPageRoute(
                 builder: (_) => ChatScreen(
                   userId: widget.user.id,
-                  userName: widget.user.nickname ?? widget.user.username,
+                  userName: displayName(widget.user.nickname, widget.user.username),
                 ),
               ),
             );

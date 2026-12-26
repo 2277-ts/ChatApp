@@ -14,31 +14,57 @@ class ChatProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _conversations = [];
   bool _loading = false;
   StreamSubscription? _wsSubscription;
+  int _myUserId = 0;
+  int? _currentChatUserId;
+  int _unreadCount = 0;
+  MessageModel? _latestIncoming;
 
   List<MessageModel> get messages => _messages;
   List<Map<String, dynamic>> get conversations => _conversations;
   bool get loading => _loading;
   WsService get ws => _ws;
+  int get unreadCount => _unreadCount;
+  MessageModel? get latestIncoming => _latestIncoming;
 
-  /// 初始化 WebSocket
-  void initWs() {
-    _ws.connect();
-    _wsSubscription = _ws.messageStream.listen((msg) {
-      // 收到新消息，如果当前在看对应聊天就追加
-      if (_currentChatUserId != null &&
-          (msg.senderId == _currentChatUserId ||
-              msg.receiverId == _currentChatUserId)) {
-        _messages.add(msg);
-        notifyListeners();
-      }
-      // 刷新会话列表
-      loadConversations();
-    });
+  void setMyUserId(int id) {
+    _myUserId = id;
   }
 
-  int? _currentChatUserId;
-  void setCurrentChat(int userId) {
+  /// 初始化 WebSocket（可重复调用，不会重复订阅）
+  Future<void> initWs() async {
+    _wsSubscription ??= _ws.messages.listen(_onWsMessage);
+    await _ws.connect();
+  }
+
+  void _onWsMessage(MessageModel msg) {
+    final inCurrentChat = _currentChatUserId != null &&
+        (msg.senderId == _currentChatUserId ||
+            msg.receiverId == _currentChatUserId);
+
+    if (inCurrentChat) {
+      if (!_messages.any((m) => m.id == msg.id)) {
+        _messages.add(msg);
+      }
+      notifyListeners();
+    }
+
+    if (msg.senderId != _myUserId) {
+      _latestIncoming = msg;
+      if (!inCurrentChat) {
+        _unreadCount += 1;
+        notifyListeners();
+      }
+    }
+
+    loadConversations();
+  }
+
+  void setCurrentChat(int? userId) {
     _currentChatUserId = userId;
+    if (userId != null && _unreadCount != 0) {
+      _unreadCount = 0;
+      notifyListeners();
+    }
   }
 
   @override
@@ -63,6 +89,7 @@ class ChatProvider extends ChangeNotifier {
   Future<void> loadMessages(int userId) async {
     _loading = true;
     _currentChatUserId = userId;
+    _unreadCount = 0;
     notifyListeners();
 
     try {
@@ -80,17 +107,24 @@ class ChatProvider extends ChangeNotifier {
       {String type = 'text'}) async {
     try {
       final msg = await _api.sendMessage(receiverId, content, type);
-      _messages.add(msg);
-      notifyListeners();
+      if (!_messages.any((m) => m.id == msg.id)) {
+        _messages.add(msg);
+        notifyListeners();
+      }
     } catch (e) {
       print('发送消息失败: $e');
     }
   }
 
-  /// 通过 WebSocket 发送消息
-  void sendMessageWs(int receiverId, String content,
-      {String type = 'text'}) {
-    _ws.sendMessage(receiverId, content, type: type);
+  /// 发送消息：WS 在线走长连接，断线时退化为 REST 接口，避免消息发不出去
+  Future<void> sendMessageWs(int receiverId, String content,
+      {String type = 'text'}) async {
+    if (_ws.isConnected) {
+      _ws.sendMessage(receiverId, content, type: type);
+    } else {
+      await sendMessage(receiverId, content, type: type);
+    }
+    loadConversations();
   }
 
   /// 上传文件并发送
@@ -98,7 +132,7 @@ class ChatProvider extends ChangeNotifier {
       {String type = 'image'}) async {
     try {
       final url = await _api.uploadFile(filePath);
-      sendMessageWs(receiverId, url, type: type);
+      await sendMessageWs(receiverId, url, type: type);
     } catch (e) {
       print('上传文件失败: $e');
     }

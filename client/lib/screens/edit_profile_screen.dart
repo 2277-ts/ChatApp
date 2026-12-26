@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -100,7 +101,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         : null,
                     child: user?.avatarUrl == null
                         ? Text(
-                            (user?.nickname ?? user?.username ?? '?')[0]
+                            displayName(user?.nickname, user?.username)[0]
                                 .toUpperCase(),
                             style: const TextStyle(fontSize: 40),
                           )

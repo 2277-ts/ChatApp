@@ -26,19 +26,21 @@ class _ChatScreenState extends State<ChatScreen> {
   final _msgCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final _picker = ImagePicker();
+  late ChatProvider _chat;
 
   @override
   void initState() {
     super.initState();
+    _chat = context.read<ChatProvider>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final chat = context.read<ChatProvider>();
-      chat.loadMessages(widget.userId);
-      chat.initWs();
+      _chat.loadMessages(widget.userId).then((_) => _scrollToBottom());
+      _chat.initWs();
     });
   }
 
   @override
   void dispose() {
+    _chat.setCurrentChat(null);
     _msgCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
@@ -193,7 +195,7 @@ class _MessageBubble extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: CachedNetworkImage(
-                imageUrl: '${AppConfig.baseUrl}${message.fileUrl ?? ''}',
+                imageUrl: '${AppConfig.baseUrl}${message.fileUrl ?? message.content ?? ''}',
                 width: 200,
                 fit: BoxFit.cover,
                 placeholder: (_, __) => Container(

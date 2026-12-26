@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
@@ -31,7 +32,7 @@ class ProfileScreen extends StatelessWidget {
                       : null,
                   child: user?.avatarUrl == null
                       ? Text(
-                          (user?.nickname ?? user?.username ?? '?')[0]
+                          displayName(user?.nickname, user?.username)[0]
                               .toUpperCase(),
                           style: const TextStyle(fontSize: 32),
                         )

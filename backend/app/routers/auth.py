@@ -27,7 +27,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     user = User(
         username=req.username,
         password_hash=hash_password(req.password),
-        nickname=req.nickname or req.username,
+        nickname=(req.nickname or "").strip() or req.username,
     )
     db.add(user)
     db.commit()
@@ -73,7 +73,7 @@ def update_profile(
     current_user: User = Depends(get_current_user),
 ):
     if req.nickname is not None:
-        current_user.nickname = req.nickname
+        current_user.nickname = req.nickname.strip() or current_user.username
     if req.bio is not None:
         current_user.bio = req.bio
     if req.avatar_url is not None:
