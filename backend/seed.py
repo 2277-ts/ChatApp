@@ -7,6 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sqlalchemy import text
 from app.database import engine, Base, SessionLocal
 from app.utils.security import hash_password
+from app.models import User, Message, Post, Friendship
+from app.models.friendship import FriendStatus
 
 # 建表
 Base.metadata.create_all(bind=engine)
@@ -19,9 +21,6 @@ if existing and existing > 0:
     print("✅ 数据库已有数据，跳过 seed")
     db.close()
     exit(0)
-
-from app.models import User, Message, Post, Friendship
-from app.models.friendship import FriendStatus
 
 # ===== 用户 =====
 alice = User(username="alice", password_hash=hash_password("alice123"),
